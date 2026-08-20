@@ -10,16 +10,19 @@
 <title>Patients SMR</title>
 <style>
   :root{
-    --ink:#1c2530;
-    --line:#c9d2db;
-    --line-strong:#8fa0b3;
-    --bg:#f4f6f8;
-    --card:#ffffff;
-    --accent:#2b6cb0;
-    --accent-soft:#eaf2fb;
-    --danger:#c0392b;
-    --danger-soft:#fbeceb;
-    --check:#2f9e6e;
+    --ink:#26232f;
+    --page-ink:#eae6f5;
+    --page-ink-soft:#b7aecf;
+    --line:#4a4266;
+    --line-strong:#6a5f8f;
+    --bg:#241f38;
+    --card:#332a52;
+    --head:#3c3260;
+    --accent:#8ab4f8;
+    --accent-soft:rgba(138,180,248,0.18);
+    --danger:#e07a6e;
+    --danger-soft:rgba(224,122,110,0.18);
+    --check:#7fd8ae;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{height:100%;}
@@ -27,7 +30,7 @@
     margin:0;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     background:var(--bg);
-    color:var(--ink);
+    color:var(--page-ink);
     padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
   }
   .wrap{max-width:1100px;margin:0 auto;}
@@ -39,8 +42,8 @@
     margin-bottom:12px;
     flex-wrap:wrap;
   }
-  h1{font-size:1.15rem;margin:0;}
-  .status{font-size:0.75rem;color:#5a6773;}
+  h1{font-size:1.15rem;margin:0;color:var(--page-ink);}
+  .status{font-size:0.75rem;color:var(--page-ink-soft);}
   .status.saved{color:var(--check);}
 
   .sheet{
@@ -48,7 +51,7 @@
     border:1px solid var(--line-strong);
     border-radius:10px;
     overflow-x:auto;
-    box-shadow:0 1px 3px rgba(20,30,40,0.06);
+    box-shadow:0 2px 10px rgba(10,6,25,0.35);
   }
   table{
     width:100%;
@@ -57,7 +60,7 @@
     min-width:640px;
   }
   thead th{
-    background:#eef1f4;
+    background:var(--head);
     border-bottom:2px solid var(--line-strong);
     border-right:1px solid var(--line);
     padding:9px 7px;
@@ -66,18 +69,18 @@
     font-size:0.72rem;
     text-transform:uppercase;
     letter-spacing:0.02em;
-    color:#3b4652;
+    color:var(--page-ink-soft);
     position:sticky;
     top:0;
   }
   thead th:nth-last-child(2), thead th:nth-last-child(3){text-align:center;}
   tbody td{
-    border-bottom:1px solid var(--line);
-    border-right:1px solid var(--line);
+    border-bottom:1px solid rgba(38,35,47,0.12);
+    border-right:1px solid rgba(38,35,47,0.12);
     padding:6px;
     vertical-align:top;
   }
-  tbody tr:hover{background:#fafbfc;}
+  tbody tr:hover{filter:brightness(0.96);}
   .col-room{width:64px;}
   .col-name{width:140px;}
   .col-motif{width:210px;}
@@ -95,10 +98,10 @@
     resize:none;
     color:var(--ink);
   }
-  input[type="text"]:hover, textarea:hover{background:#f4f6f8;}
+  input[type="text"]:hover, textarea:hover{background:rgba(38,35,47,0.06);}
   input[type="text"]:focus, textarea:focus{
     outline:none;
-    background:#fff;
+    background:rgba(255,255,255,0.75);
     border-color:var(--accent);
     box-shadow:0 0 0 2px var(--accent-soft);
   }
@@ -120,7 +123,7 @@
   .del-btn:hover{background:var(--danger-soft);}
   .toolbar{
     padding:10px;
-    background:#fafbfc;
+    background:var(--head);
     border-top:1px solid var(--line);
     display:flex;
     justify-content:space-between;
@@ -130,7 +133,7 @@
   }
   .add-btn{
     border:1px dashed var(--line-strong);
-    background:#fff;
+    background:transparent;
     color:var(--accent);
     font-size:0.82rem;
     font-weight:600;
@@ -141,12 +144,12 @@
   .add-btn:hover{background:var(--accent-soft);}
   .row-count{
     font-size:0.75rem;
-    color:#5a6773;
+    color:var(--page-ink-soft);
   }
   .empty{
     padding:30px 10px;
     text-align:center;
-    color:#7c8896;
+    color:var(--page-ink-soft);
     font-size:0.85rem;
   }
 </style>
@@ -189,6 +192,18 @@
   var DB_VERSION = 1;
   var STORE = "patients";
   var db = null;
+
+  // pastel row colors, cycled by position in the sorted list — dark ink text stays readable on all of them
+  var ROW_COLORS = [
+    "#f9d9de", // rose pastel
+    "#d7e8fb", // bleu pastel
+    "#dbf3df", // vert pastel
+    "#fcecc4", // jaune pastel
+    "#e7dcf9", // lavande pastel
+    "#d6f2f0", // turquoise pastel
+    "#fbe2cc", // pêche pastel
+    "#e6f0c9"  // citron vert pastel
+  ];
 
   var tbody = document.getElementById("tbody");
   var rowCount = document.getElementById("rowCount");
@@ -277,9 +292,10 @@
     });
   }
 
-  function renderRow(record){
+  function renderRow(record, index){
     var tr = document.createElement("tr");
     tr.dataset.id = record.id;
+    tr.style.background = ROW_COLORS[index % ROW_COLORS.length];
 
     var tdRoom = document.createElement("td");
     tdRoom.className = "col-room";
@@ -377,8 +393,8 @@
     return getAll().then(function(list){
       var sorted = sortPatients(list);
       tbody.innerHTML = "";
-      sorted.forEach(function(record){
-        tbody.appendChild(renderRow(record));
+      sorted.forEach(function(record, index){
+        tbody.appendChild(renderRow(record, index));
       });
       updateCount(sorted.length);
       setStatus("enregistré", true);
