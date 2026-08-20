@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Patients SMR">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Patients SMR</title>
+<style>
+  :root{
+    --ink:#1c2530;
+    --line:#c9d2db;
+    --line-strong:#8fa0b3;
+    --bg:#f4f6f8;
+    --card:#ffffff;
+    --accent:#2b6cb0;
+    --accent-soft:#eaf2fb;
+    --danger:#c0392b;
+    --danger-soft:#fbeceb;
+    --check:#2f9e6e;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:1100px;margin:0 auto;}
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:12px;
+    flex-wrap:wrap;
+  }
+  h1{font-size:1.15rem;margin:0;}
+  .status{font-size:0.75rem;color:#5a6773;}
+  .status.saved{color:var(--check);}
+
+  .sheet{
+    background:var(--card);
+    border:1px solid var(--line-strong);
+    border-radius:10px;
+    overflow-x:auto;
+    box-shadow:0 1px 3px rgba(20,30,40,0.06);
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:0.86rem;
+    min-width:640px;
+  }
+  thead th{
+    background:#eef1f4;
+    border-bottom:2px solid var(--line-strong);
+    border-right:1px solid var(--line);
+    padding:9px 7px;
+    text-align:left;
+    font-weight:600;
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:0.02em;
+    color:#3b4652;
+    position:sticky;
+    top:0;
+  }
+  thead th:nth-last-child(2), thead th:nth-last-child(3){text-align:center;}
+  tbody td{
+    border-bottom:1px solid var(--line);
+    border-right:1px solid var(--line);
+    padding:6px;
+    vertical-align:top;
+  }
+  tbody tr:hover{background:#fafbfc;}
+  .col-room{width:64px;}
+  .col-name{width:140px;}
+  .col-motif{width:210px;}
+  .col-free{width:auto;}
+  .col-check{width:52px;text-align:center;}
+  .col-del{width:36px;text-align:center;}
+  input[type="text"], textarea{
+    width:100%;
+    border:1px solid transparent;
+    background:transparent;
+    font-family:inherit;
+    font-size:0.86rem;
+    padding:4px 5px;
+    border-radius:6px;
+    resize:none;
+    color:var(--ink);
+  }
+  input[type="text"]:hover, textarea:hover{background:#f4f6f8;}
+  input[type="text"]:focus, textarea:focus{
+    outline:none;
+    background:#fff;
+    border-color:var(--accent);
+    box-shadow:0 0 0 2px var(--accent-soft);
+  }
+  textarea{min-height:36px;}
+  .chk{
+    width:22px;height:22px;
+    accent-color:var(--check);
+    cursor:pointer;
+  }
+  .del-btn{
+    border:none;background:transparent;
+    color:var(--danger);
+    font-size:1.05rem;
+    cursor:pointer;
+    line-height:1;
+    padding:4px;
+    border-radius:6px;
+  }
+  .del-btn:hover{background:var(--danger-soft);}
+  .toolbar{
+    padding:10px;
+    background:#fafbfc;
+    border-top:1px solid var(--line);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .add-btn{
+    border:1px dashed var(--line-strong);
+    background:#fff;
+    color:var(--accent);
+    font-size:0.82rem;
+    font-weight:600;
+    padding:8px 14px;
+    border-radius:8px;
+    cursor:pointer;
+  }
+  .add-btn:hover{background:var(--accent-soft);}
+  .row-count{
+    font-size:0.75rem;
+    color:#5a6773;
+  }
+  .empty{
+    padding:30px 10px;
+    text-align:center;
+    color:#7c8896;
+    font-size:0.85rem;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Patients — vue du jour</h1>
+    <span class="status" id="status">chargement…</span>
+  </header>
+
+  <div class="sheet">
+    <table id="patientTable">
+      <thead>
+        <tr>
+          <th class="col-room">N° chbre</th>
+          <th class="col-name">Nom Prénom</th>
+          <th class="col-motif">Motif d'hospitalisation</th>
+          <th class="col-free">Notes / champ libre</th>
+          <th class="col-check">Vu 1</th>
+          <th class="col-check">Vu 2</th>
+          <th class="col-del"></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="emptyMsg" hidden>Aucun patient — touche « Ajouter un patient » pour commencer.</div>
+    <div class="toolbar">
+      <button class="add-btn" id="addRow">+ Ajouter un patient</button>
+      <span class="row-count" id="rowCount"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var DB_NAME = "patientsSMR";
+  var DB_VERSION = 1;
+  var STORE = "patients";
+  var db = null;
+
+  var tbody = document.getElementById("tbody");
+  var rowCount = document.getElementById("rowCount");
+  var emptyMsg = document.getElementById("emptyMsg");
+  var statusEl = document.getElementById("status");
+  var addRowBtn = document.getElementById("addRow");
+
+  function setStatus(text, saved){
+    statusEl.textContent = text;
+    statusEl.classList.toggle("saved", !!saved);
+  }
+
+  function openDB(){
+    return new Promise(function(resolve, reject){
+      var req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = function(e){
+        var d = e.target.result;
+        if(!d.objectStoreNames.contains(STORE)){
+          d.createObjectStore(STORE, { keyPath: "id", autoIncrement: true });
+        }
+      };
+      req.onsuccess = function(e){ resolve(e.target.result); };
+      req.onerror = function(e){ reject(e.target.error); };
+    });
+  }
+
+  function txStore(mode){
+    var tx = db.transaction(STORE, mode);
+    return tx.objectStore(STORE);
+  }
+
+  function getAll(){
+    return new Promise(function(resolve, reject){
+      var store = txStore("readonly");
+      var req = store.getAll();
+      req.onsuccess = function(){ resolve(req.result || []); };
+      req.onerror = function(e){ reject(e.target.error); };
+    });
+  }
+
+  function put(record){
+    return new Promise(function(resolve, reject){
+      var store = txStore("readwrite");
+      var req = store.put(record);
+      req.onsuccess = function(){ resolve(req.result); };
+      req.onerror = function(e){ reject(e.target.error); };
+    });
+  }
+
+  function del(id){
+    return new Promise(function(resolve, reject){
+      var store = txStore("readwrite");
+      var req = store.delete(id);
+      req.onsuccess = function(){ resolve(); };
+      req.onerror = function(e){ reject(e.target.error); };
+    });
+  }
+
+  // room number sort: numeric first, falls back to string compare for non-numeric values
+  function roomSortValue(room){
+    var n = parseInt(room, 10);
+    return isNaN(n) ? Infinity : n;
+  }
+
+  function sortPatients(list){
+    return list.slice().sort(function(a, b){
+      var an = roomSortValue(a.room), bn = roomSortValue(b.room);
+      if(an !== bn) return an - bn;
+      return (a.room || "").localeCompare(b.room || "");
+    });
+  }
+
+  function updateCount(n){
+    rowCount.textContent = n + (n === 1 ? " patient" : " patients");
+    emptyMsg.hidden = n !== 0;
+  }
+
+  function saveField(record, patch){
+    Object.assign(record, patch);
+    setStatus("enregistrement…", false);
+    put(record).then(function(){
+      setStatus("enregistré", true);
+    }).catch(function(err){
+      setStatus("erreur d'enregistrement", false);
+      console.error(err);
+    });
+  }
+
+  function renderRow(record){
+    var tr = document.createElement("tr");
+    tr.dataset.id = record.id;
+
+    var tdRoom = document.createElement("td");
+    tdRoom.className = "col-room";
+    var inRoom = document.createElement("input");
+    inRoom.type = "text";
+    inRoom.placeholder = "ex 114";
+    inRoom.value = record.room || "";
+    inRoom.addEventListener("change", function(){
+      saveField(record, { room: inRoom.value.trim() });
+      refresh(); // re-sort by room number after edit
+    });
+    tdRoom.appendChild(inRoom);
+
+    var tdName = document.createElement("td");
+    tdName.className = "col-name";
+    var inName = document.createElement("input");
+    inName.type = "text";
+    inName.placeholder = "NOM P.";
+    inName.value = record.name || "";
+    inName.addEventListener("change", function(){
+      saveField(record, { name: inName.value.trim() });
+    });
+    tdName.appendChild(inName);
+
+    var tdMotif = document.createElement("td");
+    tdMotif.className = "col-motif";
+    var inMotif = document.createElement("input");
+    inMotif.type = "text";
+    inMotif.placeholder = "motif";
+    inMotif.value = record.motif || "";
+    inMotif.addEventListener("change", function(){
+      saveField(record, { motif: inMotif.value.trim() });
+    });
+    tdMotif.appendChild(inMotif);
+
+    var tdNotes = document.createElement("td");
+    tdNotes.className = "col-free";
+    var inNotes = document.createElement("textarea");
+    inNotes.placeholder = "notes libres";
+    inNotes.value = record.notes || "";
+    inNotes.addEventListener("change", function(){
+      saveField(record, { notes: inNotes.value });
+    });
+    tdNotes.appendChild(inNotes);
+
+    var tdV1 = document.createElement("td");
+    tdV1.className = "col-check";
+    var chk1 = document.createElement("input");
+    chk1.type = "checkbox";
+    chk1.className = "chk";
+    chk1.checked = !!record.v1;
+    chk1.addEventListener("change", function(){
+      saveField(record, { v1: chk1.checked });
+    });
+    tdV1.appendChild(chk1);
+
+    var tdV2 = document.createElement("td");
+    tdV2.className = "col-check";
+    var chk2 = document.createElement("input");
+    chk2.type = "checkbox";
+    chk2.className = "chk";
+    chk2.checked = !!record.v2;
+    chk2.addEventListener("change", function(){
+      saveField(record, { v2: chk2.checked });
+    });
+    tdV2.appendChild(chk2);
+
+    var tdDel = document.createElement("td");
+    tdDel.className = "col-del";
+    var delBtn = document.createElement("button");
+    delBtn.className = "del-btn";
+    delBtn.title = "Supprimer";
+    delBtn.textContent = "✕";
+    delBtn.addEventListener("click", function(){
+      if(window.confirm("Supprimer définitivement ce patient ? Cette action est irréversible.")){
+        del(record.id).then(refresh).catch(function(err){
+          setStatus("erreur de suppression", false);
+          console.error(err);
+        });
+      }
+    });
+    tdDel.appendChild(delBtn);
+
+    tr.appendChild(tdRoom);
+    tr.appendChild(tdName);
+    tr.appendChild(tdMotif);
+    tr.appendChild(tdNotes);
+    tr.appendChild(tdV1);
+    tr.appendChild(tdV2);
+    tr.appendChild(tdDel);
+    return tr;
+  }
+
+  function refresh(){
+    return getAll().then(function(list){
+      var sorted = sortPatients(list);
+      tbody.innerHTML = "";
+      sorted.forEach(function(record){
+        tbody.appendChild(renderRow(record));
+      });
+      updateCount(sorted.length);
+      setStatus("enregistré", true);
+    });
+  }
+
+  addRowBtn.addEventListener("click", function(){
+    var record = { room: "", name: "", motif: "", notes: "", v1: false, v2: false };
+    setStatus("ajout…", false);
+    put(record).then(function(id){
+      record.id = id;
+      return refresh();
+    }).then(function(){
+      // focus the room field of the newly added (last, since empty room sorts last)
+      var rows = tbody.querySelectorAll("tr");
+      var last = rows[rows.length - 1];
+      if(last){ last.querySelector("input[type=text]").focus(); }
+    }).catch(function(err){
+      setStatus("erreur d'ajout", false);
+      console.error(err);
+    });
+  });
+
+  openDB().then(function(_db){
+    db = _db;
+    return refresh();
+  }).catch(function(err){
+    setStatus("erreur de chargement de la base locale", false);
+    console.error(err);
+  });
+})();
+</script>
+</body>
+</html>
