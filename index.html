@@ -31,27 +31,7 @@
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     background:var(--bg);
     color:var(--page-ink);
-    overflow:hidden;
-  }
-
-  .app{
-    position:relative;
-    height:100%;
-    overflow:hidden;
-  }
-  .pages{
-    display:flex;
-    width:200%;
-    height:100%;
-    will-change:transform;
-  }
-  .page{
-    width:50%;
-    flex-shrink:0;
-    height:100%;
-    overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
-    padding:calc(12px + env(safe-area-inset-top)) 12px calc(56px + env(safe-area-inset-bottom));
+    padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
   }
   .wrap{max-width:1100px;margin:0 auto;}
   header{
@@ -63,7 +43,6 @@
     flex-wrap:wrap;
   }
   h1{font-size:1.15rem;margin:0;color:var(--page-ink);}
-  h1 small{display:block;font-size:0.7rem;font-weight:400;color:var(--page-ink-soft);margin-top:2px;}
   .status{font-size:0.75rem;color:var(--page-ink-soft);}
   .status.saved{color:var(--check);}
 
@@ -80,7 +59,6 @@
     font-size:0.86rem;
     min-width:640px;
   }
-  .page2 table{min-width:420px;}
   thead th{
     background:var(--head);
     border-bottom:2px solid var(--line-strong);
@@ -179,94 +157,65 @@
     color:var(--page-ink-soft);
     font-size:0.85rem;
   }
-
-  .dots{
-    position:fixed;
-    left:0;right:0;
-    bottom:calc(10px + env(safe-area-inset-bottom));
-    display:flex;
-    justify-content:center;
-    gap:8px;
-    pointer-events:none;
-  }
-  .dot{
-    width:7px;height:7px;
-    border-radius:50%;
-    background:var(--line-strong);
-    opacity:0.6;
-    transition:opacity 0.15s ease, transform 0.15s ease;
-    pointer-events:auto;
+  .view-btn{
+    border:1px solid var(--line-strong);
+    background:var(--card);
+    color:var(--accent);
+    font-size:0.78rem;
+    font-weight:600;
+    padding:7px 12px;
+    border-radius:8px;
     cursor:pointer;
   }
-  .dot.active{
-    background:var(--accent);
-    opacity:1;
-    transform:scale(1.25);
-  }
+  .view-btn:hover{background:var(--accent-soft);}
+  .hidden{display:none;}
+  .col-info{width:auto;}
 </style>
 </head>
 <body>
-<div class="app" id="app">
-  <div class="pages" id="pages">
-
-    <div class="page page1" id="page1">
-      <div class="wrap">
-        <header>
-          <h1>Patients — vue du jour<small>Glisse vers la gauche pour les infos complémentaires</small></h1>
-          <span class="status" id="status">chargement…</span>
-        </header>
-
-        <div class="sheet">
-          <table id="patientTable">
-            <thead>
-              <tr>
-                <th class="col-room">N° chbre</th>
-                <th class="col-name">Nom Prénom</th>
-                <th class="col-motif">Motif d'hospitalisation</th>
-                <th class="col-free">Notes / champ libre</th>
-                <th class="col-check">Vu 1</th>
-                <th class="col-check">Vu 2</th>
-                <th class="col-del"></th>
-              </tr>
-            </thead>
-            <tbody id="tbody"></tbody>
-          </table>
-          <div class="empty" id="emptyMsg" hidden>Aucun patient — touche « Ajouter un patient » pour commencer.</div>
-          <div class="toolbar">
-            <button class="add-btn" id="addRow">+ Ajouter un patient</button>
-            <span class="row-count" id="rowCount"></span>
-          </div>
-        </div>
-      </div>
+<div class="wrap">
+  <header>
+    <h1 id="pageTitle">Patients — vue du jour</h1>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="status" id="status">chargement…</span>
+      <button class="view-btn" id="toggleViewBtn">Infos complémentaires</button>
     </div>
+  </header>
 
-    <div class="page page2" id="page2">
-      <div class="wrap">
-        <header>
-          <h1>Infos complémentaires<small>Glisse vers la droite pour revenir</small></h1>
-        </header>
-
-        <div class="sheet">
-          <table id="patientTable2">
-            <thead>
-              <tr>
-                <th class="col-room">N° chbre</th>
-                <th class="col-name">Nom Prénom</th>
-                <th class="col-free">Infos complémentaires</th>
-              </tr>
-            </thead>
-            <tbody id="tbody2"></tbody>
-          </table>
-          <div class="empty" id="emptyMsg2" hidden>Aucun patient.</div>
-        </div>
-      </div>
+  <div class="sheet" id="mainView">
+    <table id="patientTable">
+      <thead>
+        <tr>
+          <th class="col-room">N° chbre</th>
+          <th class="col-name">Nom Prénom</th>
+          <th class="col-motif">Motif d'hospitalisation</th>
+          <th class="col-free">Notes / champ libre</th>
+          <th class="col-check">Vu 1</th>
+          <th class="col-check">Vu 2</th>
+          <th class="col-del"></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="emptyMsg" hidden>Aucun patient — touche « Ajouter un patient » pour commencer.</div>
+    <div class="toolbar">
+      <button class="add-btn" id="addRow">+ Ajouter un patient</button>
+      <span class="row-count" id="rowCount"></span>
     </div>
-
   </div>
 
-  <div class="dots" id="dots">
-    <span class="dot active" data-page="0"></span>
-    <span class="dot" data-page="1"></span>
+  <div class="sheet hidden" id="infoView">
+    <table id="patientTable2">
+      <thead>
+        <tr>
+          <th class="col-room">N° chbre</th>
+          <th class="col-name">Nom Prénom</th>
+          <th class="col-info">Infos complémentaires</th>
+        </tr>
+      </thead>
+      <tbody id="tbody2"></tbody>
+    </table>
+    <div class="empty" id="emptyMsg2" hidden>Aucun patient.</div>
   </div>
 </div>
 
@@ -298,6 +247,10 @@
   var emptyMsg2 = document.getElementById("emptyMsg2");
   var statusEl = document.getElementById("status");
   var addRowBtn = document.getElementById("addRow");
+  var toggleViewBtn = document.getElementById("toggleViewBtn");
+  var mainView = document.getElementById("mainView");
+  var infoView = document.getElementById("infoView");
+  var pageTitle = document.getElementById("pageTitle");
 
   function setStatus(text, saved){
     statusEl.textContent = text;
@@ -415,7 +368,7 @@
     inName.value = record.name || "";
     inName.addEventListener("change", function(){
       saveField(record, { name: inName.value.trim() });
-      var n2 = tbody2.querySelector('tr[data-id="' + record.id + '"] .name2');
+      var n2 = tbody2.querySelector('tr[data-id="' + record.id + '"] .name2 span');
       if(n2){ n2.textContent = record.name || ""; }
     });
     tdName.appendChild(inName);
@@ -500,12 +453,12 @@
 
     var tdRoom = document.createElement("td");
     tdRoom.className = "col-room";
-    var span = document.createElement("span");
-    span.textContent = record.room || "";
-    span.style.display = "inline-block";
-    span.style.padding = "4px 5px";
-    span.style.fontWeight = "600";
-    tdRoom.appendChild(span);
+    var spanRoom = document.createElement("span");
+    spanRoom.textContent = record.room || "";
+    spanRoom.style.display = "inline-block";
+    spanRoom.style.padding = "4px 5px";
+    spanRoom.style.fontWeight = "600";
+    tdRoom.appendChild(spanRoom);
 
     var tdName = document.createElement("td");
     tdName.className = "col-name name2";
@@ -516,7 +469,7 @@
     tdName.appendChild(spanName);
 
     var tdInfo = document.createElement("td");
-    tdInfo.className = "col-free";
+    tdInfo.className = "col-info";
     var inInfo = document.createElement("textarea");
     inInfo.placeholder = "infos complémentaires";
     inInfo.value = record.infos2 || "";
@@ -545,8 +498,24 @@
     });
   }
 
+  toggleViewBtn.addEventListener("click", function(){
+    var showingInfo = !infoView.classList.contains("hidden");
+    if(showingInfo){
+      infoView.classList.add("hidden");
+      mainView.classList.remove("hidden");
+      addRowBtn.parentElement.classList.remove("hidden");
+      toggleViewBtn.textContent = "Infos complémentaires";
+      pageTitle.textContent = "Patients — vue du jour";
+    } else {
+      mainView.classList.add("hidden");
+      infoView.classList.remove("hidden");
+      toggleViewBtn.textContent = "Retour au tableau";
+      pageTitle.textContent = "Infos complémentaires";
+    }
+  });
+
   addRowBtn.addEventListener("click", function(){
-    var record = { room: "", name: "", motif: "", notes: "", infos2: "", v1: false, v2: false };
+    var record = { room: "", name: "", motif: "", notes: "", v1: false, v2: false };
     setStatus("ajout…", false);
     put(record).then(function(id){
       record.id = id;
@@ -568,72 +537,6 @@
   }).catch(function(err){
     setStatus("erreur de chargement de la base locale", false);
     console.error(err);
-  });
-
-  // --- swipe navigation between the two pages ---
-  var pagesEl = document.getElementById("pages");
-  var dots = Array.prototype.slice.call(document.querySelectorAll(".dot"));
-  var currentPage = 0;
-  var touchStartX = 0, touchStartY = 0, swipeDecided = false, horizontal = false, swipeZone = true;
-
-  function updateDots(){
-    dots.forEach(function(d, i){
-      d.classList.toggle("active", i === currentPage);
-    });
-  }
-
-  function goToPage(n){
-    currentPage = Math.max(0, Math.min(1, n));
-    pagesEl.style.transition = "transform 0.25s ease";
-    pagesEl.style.transform = "translateX(-" + (currentPage * 50) + "%)";
-    updateDots();
-  }
-
-  dots.forEach(function(d){
-    d.addEventListener("click", function(){
-      goToPage(parseInt(d.dataset.page, 10));
-    });
-  });
-
-  pagesEl.addEventListener("touchstart", function(e){
-    if(e.touches.length !== 1) return;
-    // Ignore swipes starting inside a data table (checkboxes, text fields, and the
-    // table's own horizontal scrolling live there) — only the header area and the
-    // dots trigger page navigation, so filling in Vu1/Vu2 never flips the page.
-    swipeZone = !e.target.closest(".sheet");
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-    swipeDecided = false;
-    horizontal = false;
-  }, { passive: true });
-
-  pagesEl.addEventListener("touchmove", function(e){
-    if(!swipeZone || e.touches.length !== 1) return;
-    var dx = e.touches[0].clientX - touchStartX;
-    var dy = e.touches[0].clientY - touchStartY;
-    if(!swipeDecided && (Math.abs(dx) > 24 || Math.abs(dy) > 24)){
-      swipeDecided = true;
-      horizontal = Math.abs(dx) > Math.abs(dy) * 1.8;
-    }
-    if(horizontal){
-      e.preventDefault();
-      var base = -currentPage * 50;
-      var dragPercent = (dx / window.innerWidth) * 50;
-      var next = base + dragPercent;
-      next = Math.max(-50, Math.min(0, next));
-      pagesEl.style.transition = "none";
-      pagesEl.style.transform = "translateX(" + next + "%)";
-    }
-  }, { passive: false });
-
-  pagesEl.addEventListener("touchend", function(e){
-    if(!swipeZone || !horizontal){ return; }
-    var dx = e.changedTouches[0].clientX - touchStartX;
-    if(Math.abs(dx) > 90){
-      if(dx < 0 && currentPage < 1) currentPage = 1;
-      else if(dx > 0 && currentPage > 0) currentPage = 0;
-    }
-    goToPage(currentPage);
   });
 })();
 </script>
